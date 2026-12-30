@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Random Meme Generator</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background-color: #121212;
+      color: #ffffff;
+      font-family: system-ui, -apple-system, sans-serif;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+    .card {
+      background: #1e1e1e;
+      padding: 24px;
+      border-radius: 12px;
+      max-width: 520px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+    .filter-btn {
+      background: #2a2a2a;
+      color: #cccccc;
+      border: 1px solid #3a3a3a;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      border-radius: 20px;
+      cursor: pointer;
+    }
+    .filter-btn.active {
+      background: #3b82f6;
+      color: #ffffff;
+      border-color: #3b82f6;
+      font-weight: 600;
+    }
+    canvas {
+      width: 100%;
+      max-width: 460px;
+      border-radius: 8px;
+      display: block;
+      margin: 0 auto 16px auto;
+      background: #000;
+    }
+    .controls {
+      display: flex;
+      gap: 10px;
+    }
+    button.action-btn {
+      flex: 1;
+      background: #3b82f6;
+      color: white;
+      border: none;
+      padding: 12px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button.action-btn:hover { background: #2563eb; }
+    button.sec-btn {
+      background: #2a2a2a;
+      border: 1px solid #3a3a3a;
+    }
+    button.sec-btn:hover { background: #333; }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <div class="filters">
+      <button class="filter-btn active" onclick="setCat('all', this)">All</button>
+      <button class="filter-btn" onclick="setCat('dev', this)">r/ProgrammerHumor</button>
+      <button class="filter-btn" onclick="setCat('college', this)">College</button>
+      <button class="filter-btn" onclick="setCat('gaming', this)">Gaming</button>
+    </div>
+
+    <canvas id="memeCanvas" width="500" height="420"></canvas>
+
+    <div class="controls">
+      <button class="action-btn" onclick="nextMeme()">Next Meme</button>
+      <button class="action-btn sec-btn" onclick="downloadMeme()">Download PNG</button>
+    </div>
+  </div>
+
+  <script>
+    const memes = [
+      { cat: "dev", top: "CORS POLICY:", bottom: "BLOCKED BY NETWORK AGAIN", bg: ["#1e3a8a", "#0f172a"], face: "💀" },
+      { cat: "dev", top: "IT WORKS ON MY MACHINE", bottom: "SO WE ARE SHIPPING MY LAPTOP", bg: ["#7c2d12", "#1c1917"], face: "🔥" },
+      { cat: "dev", top: "99 LITTLE BUGS IN THE CODE", bottom: "PATCH ONE DOWN, 127 BUGS LEFT", bg: ["#4c1d95", "#09090b"], face: "🤡" },
+      { cat: "dev", top: "SPENDS 4 HOURS DEBUGGING", bottom: "MISSING SEMICOLON ON LINE 12", bg: ["#064e3b", "#022c22"], face: "😭" },
+      { cat: "college", top: "ATTENDANCE AT 74.9%", bottom: "PROFESSOR: SEE YOU NEXT SEM", bg: ["#881337", "#1f2937"], face: "📉" },
+      { cat: "college", top: "OPENS SYLLABUS NIGHT BEFORE EXAM", bottom: "CHOOSE WHICH CHAPTERS TO SKIP", bg: ["#713f12", "#18181b"], face: "📖" },
+      { cat: "gaming", top: "JUST ONE MORE MATCH", bottom: "SUN STARTS RISING OUTSIDE", bg: ["#1e1b4b", "#000000"], face: "🎮" },
+      { cat: "gaming", top: "999 PING IN RANKED", bottom: "TELEPORTS INTO ENEMY SPAWN", bg: ["#7f1d1d", "#111827"], face: "📡" }
+    ];
+
+    let currentCat = "all";
+    let lastIndex = -1;
+    const canvas = document.getElementById("memeCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function setCat(cat, btn) {
+      currentCat = cat;
+      document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      nextMeme();
+    }
+
+    function drawWrappedText(text, x, y, maxWidth, lineHeight) {
+      const words = text.split(" ");
+      let line = "";
+      let lines = [];
+      for (let w of words) {
+        let test = line + w + " ";
+        if (ctx.measureText(test).width > maxWidth && line !== "") {
+          lines.push(line.trim());
+          line = w + " ";
+        } else {
+          line = test;
+        }
+      }
+      lines.push(line.trim());
+
+      lines.forEach((l, i) => {
+        const ly = y + i * lineHeight;
+        ctx.strokeText(l, x, ly);
+        ctx.fillText(l, x, ly);
+      });
+    }
+
+    function nextMeme() {
+      const pool = currentCat === "all" ? memes : memes.filter(m => m.cat === currentCat);
+      let idx;
+      do {
+        idx = Math.floor(Math.random() * pool.length);
+      } while (pool.length > 1 && idx === lastIndex);
+      lastIndex = idx;
+
+      const m = pool[idx];
+
+      // Background gradient
+      const grad = ctx.createLinearGradient(0, 0, 500, 420);
+      grad.addColorStop(0, m.bg[0]);
+      grad.addColorStop(1, m.bg[1]);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 500, 420);
+
+      // Center reaction visual
+      ctx.font = "120px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(m.face, 250, 215);
+
+      // Classic Impact meme text
+      ctx.font = "900 32px Impact, Arial Black, sans-serif";
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = "#000000";
+      ctx.lineWidth = 6;
+      ctx.textBaseline = "top";
+
+      drawWrappedText(m.top, 250, 24, 460, 38);
+      drawWrappedText(m.bottom, 250, 325, 460, 38);
+    }
+
+    function downloadMeme() {
+      const link = document.createElement("a");
+      link.download = "meme.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    }
+
+    nextMeme();
+  </script>
+
+</body>
+</html>
+
